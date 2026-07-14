@@ -4,341 +4,430 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Login — MaaS Platform</title>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <style>
         *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
         :root {
-            --blue:      #2563EB;
-            --blue-dark: #1D4ED8;
-            --blue-light:#EFF6FF;
-            --text-1:    #111827;
-            --text-2:    #4B5563;
-            --text-3:    #9CA3AF;
-            --border:    #E5E7EB;
-            --surface:   #FFFFFF;
-            --bg:        #F8FAFF;
-        }
-        html, body {
-            height: 100%;
-            font-family: 'Inter', sans-serif;
-            color: var(--text-1);
+            --primary: #10B981; /* Premium Green */
+            --primary-hover: #059669;
+            --primary-glow: rgba(16, 185, 129, 0.15);
+            --bg: #F8FAFC;
+            --surface: #FFFFFF;
+            --text-main: #0F172A;
+            --text-muted: #475569;
+            --border: #E2E8F0;
+            --error: #EF4444;
+            --error-bg: #FEF2F2;
         }
 
-        .page {
-            display: grid;
-            grid-template-columns: 55fr 45fr;
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: #F8FAFC;
+            background-image: 
+                radial-gradient(at 0% 0%, rgba(16, 185, 129, 0.04) 0px, transparent 50%),
+                radial-gradient(at 100% 0%, rgba(99, 102, 241, 0.02) 0px, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(16, 185, 129, 0.06) 0px, transparent 50%),
+                radial-gradient(at 0% 100%, rgba(241, 245, 249, 1) 0px, transparent 50%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
             min-height: 100vh;
+            padding: 24px;
+            overflow-x: hidden;
+            position: relative;
         }
 
-        /* ═══════════════════════
-           LEFT — brand panel
-        ═══════════════════════ */
-        .left {
-    background: linear-gradient(145deg, #1e3a8a 0%, #2563EB 50%, #3b82f6 100%);
-    display: flex;
-    flex-direction: column;
-    padding: 48px;
-    position: relative;
-    overflow: hidden;
-}
-.left::before {
-    content: ''; position: absolute;
-    top: -100px; right: -100px;
-    width: 400px; height: 400px;
-    border-radius: 50%; background: rgba(255,255,255,.06);
-}
-.left::after {
-    content: ''; position: absolute;
-    bottom: -80px; left: -80px;
-    width: 300px; height: 300px;
-    border-radius: 50%; background: rgba(255,255,255,.04);
-}
-
-.logo {
-    display: flex; align-items: center; gap: 12px;
-    margin-bottom: 32px; position: relative; z-index: 1;
-}
-.logo-icon { width: 46px; height: 46px; background: rgba(255,255,255,.2); border-radius: 12px; display: grid; place-items: center; font-size: 22px; border: 1px solid rgba(255,255,255,.3); }
-.logo-name { font-size: 22px; font-weight: 800; color: #fff; }
-.logo-sub  { font-size: 11px; color: rgba(255,255,255,.7); margin-top: 1px; }
-
-.hero {
-    position: relative;
-    z-index: 1;
-    display: flex;
-    flex-direction: column;
-}
-.hero h1 {
-    font-size: 38px; font-weight: 800; color: #fff;
-    line-height: 1.15; letter-spacing: -.5px; margin-bottom: 16px;
-}
-.hero h1 span { color: rgba(255,255,255,.6); }
-.hero p {
-    font-size: 15px; color: rgba(255,255,255,.75);
-    line-height: 1.7; max-width: 380px; margin-bottom: 24px;
-}
-
-.feat-list { display: flex; flex-direction: column; gap: 12px; }
-.feat-item {
-    display: flex; align-items: center; gap: 14px;
-    background: rgba(255,255,255,.1);
-    border: 1px solid rgba(255,255,255,.15);
-    border-radius: 14px; padding: 12px 16px;
-}
-.feat-icon { font-size: 20px; flex-shrink: 0; }
-.feat-text { color: rgba(255,255,255,.9); font-size: 13.5px; font-weight: 500; }
-.feat-sub  { font-size: 12px; color: rgba(255,255,255,.55); margin-top: 2px; }
-
-.trust-badge {
-    position: relative; z-index: 1;
-    margin-top: 20px;
-    display: flex; align-items: center; gap: 12px;
-    background: rgba(0,0,0,.2);
-    border-radius: 12px; padding: 14px 18px;
-    border: 1px solid rgba(255,255,255,.1);
-}
-.trust-icon { font-size: 22px; }
-.trust-text { font-size: 13px; color: rgba(255,255,255,.8); line-height: 1.5; }
-.trust-text strong { color: #fff; display: block; margin-bottom: 2px; }
-
-        /* ═══════════════════════
-           RIGHT — form panel
-        ═══════════════════════ */
-        .right {
-            background: var(--surface);
-            display: flex; align-items: center; justify-content: center;
-            padding: 48px 56px;
+        /* ── Blurry Background Orbs ── */
+        .blur-orb-1 {
+            position: absolute;
+            top: 15%;
+            left: 10%;
+            width: 320px;
+            height: 320px;
+            background: rgba(16, 185, 129, 0.12);
+            border-radius: 50%;
+            filter: blur(80px);
+            z-index: 0;
+            pointer-events: none;
+        }
+        .blur-orb-2 {
+            position: absolute;
+            bottom: 15%;
+            right: 10%;
+            width: 380px;
+            height: 380px;
+            background: rgba(99, 102, 241, 0.05);
+            border-radius: 50%;
+            filter: blur(100px);
+            z-index: 0;
+            pointer-events: none;
         }
 
-        .form-box { width: 100%; max-width: 380px; }
+        /* ── Login Floating Card ── */
+        .login-card {
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(226, 232, 240, 0.8);
+            border-radius: 28px;
+            padding: 48px 44px;
+            width: 100%;
+            max-width: 450px;
+            box-shadow: 0 20px 40px rgba(15, 23, 42, 0.04);
+            position: relative;
+            z-index: 1;
+            transition: all 0.3s;
+        }
+        
+        @media(max-width: 480px) {
+            .login-card {
+                padding: 32px 24px;
+                border-radius: 20px;
+            }
+        }
 
-        /* Header */
-        .form-header { text-align: center; margin-bottom: 36px; }
-        .form-badge {
-            display: inline-flex; align-items: center; gap: 8px;
-            background: var(--blue-light); border-radius: 999px;
-            padding: 6px 16px; margin-bottom: 20px;
-            font-size: 12.5px; font-weight: 600; color: var(--blue);
+        /* ── Brand Logo Header ── */
+        .brand-header {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-bottom: 28px;
         }
-        .form-badge .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--blue); }
-        .form-header h2 { font-size: 28px; font-weight: 800; margin-bottom: 8px; letter-spacing: -.3px; }
-        .form-header p  { font-size: 14px; color: var(--text-2); }
-
-        /* Error */
-        .err-box {
-            background: #FEF2F2; border: 1px solid #FECACA;
-            border-radius: 10px; padding: 12px 14px;
-            margin-bottom: 20px; font-size: 13px; color: #DC2626;
-            display: flex; align-items: center; gap: 8px;
-        }
-
-        /* Field */
-        .field { margin-bottom: 16px; }
-        .field-label {
-            display: block; font-size: 12.5px; font-weight: 600;
-            color: var(--text-2); margin-bottom: 7px;
-        }
-        .field-wrap {
-            display: flex; align-items: center; gap: 10px;
-            border: 1.5px solid var(--border); border-radius: 12px;
-            padding: 13px 16px; background: var(--bg);
-            transition: all .2s;
-        }
-        .field-wrap:focus-within {
-            border-color: var(--blue);
-            background: var(--surface);
-            box-shadow: 0 0 0 4px rgba(37,99,235,.08);
-        }
-        .f-icon  { font-size: 16px; color: var(--text-3); flex-shrink: 0; }
-        .f-input {
-            flex: 1; border: none; outline: none; background: transparent;
-            font-family: 'Inter', sans-serif; font-size: 14px; color: var(--text-1);
-        }
-        .f-input::placeholder { color: var(--text-3); }
-        .f-eye   { color: var(--text-3); cursor: pointer; font-size: 16px; padding: 2px; }
-        .f-eye:hover { color: var(--text-2); }
-
-        /* Options row */
-        .options-row {
-            display: flex; align-items: center; justify-content: space-between;
-            margin-bottom: 24px;
-        }
-        .remember {
-            display: flex; align-items: center; gap: 8px;
-            font-size: 13.5px; color: var(--text-2); cursor: pointer;
-        }
-        .remember input { width: 16px; height: 16px; accent-color: var(--blue); cursor: pointer; }
-        .forgot-link {
-            font-size: 13.5px; font-weight: 600; color: var(--blue);
+        .logo-wrap {
+            display: flex;
+            align-items: center;
+            gap: 10px;
             text-decoration: none;
+            transition: transform 0.2s;
         }
-        .forgot-link:hover { text-decoration: underline; }
+        .logo-wrap:hover {
+            transform: scale(1.02);
+        }
+        .logo-icon {
+            width: 38px;
+            height: 38px;
+            border-radius: 12px;
+            background: var(--primary);
+            display: grid;
+            place-items: center;
+            font-size: 20px;
+            color: #fff;
+            box-shadow: 0 4px 12px var(--primary-glow);
+        }
+        .logo-name {
+            font-weight: 800;
+            font-size: 24px;
+            color: var(--text-main);
+            letter-spacing: -0.5px;
+        }
+        .logo-tagline {
+            font-size: 11px;
+            color: var(--text-muted);
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            margin-top: 6px;
+        }
 
-        /* Submit */
+        /* ── Welcome Heading ── */
+        .welcome-heading {
+            text-align: center;
+            margin-bottom: 32px;
+        }
+        .welcome-title {
+            font-size: 26px;
+            font-weight: 800;
+            letter-spacing: -0.8px;
+            color: var(--text-main);
+            margin-bottom: 8px;
+        }
+        .welcome-subtitle {
+            font-size: 13.5px;
+            color: var(--text-muted);
+            line-height: 1.55;
+        }
+
+        /* ── Form Controls ── */
+        .form-group {
+            margin-bottom: 20px;
+        }
+        .form-label {
+            display: block;
+            font-size: 11px;
+            font-weight: 800;
+            color: var(--text-muted);
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .input-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            border: 1.5px solid var(--border);
+            border-radius: 14px;
+            padding: 12px 16px;
+            background: #FFFFFF;
+            transition: all 0.2s ease;
+        }
+        .input-wrapper:focus-within {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.15);
+        }
+        .input-icon {
+            font-size: 16px;
+            color: #94A3B8;
+            flex-shrink: 0;
+        }
+        .form-input {
+            flex: 1;
+            border: none;
+            outline: none;
+            background: transparent;
+            font-family: inherit;
+            font-size: 14px;
+            color: var(--text-main);
+        }
+        .form-input::placeholder {
+            color: #94A3B8;
+        }
+        .eye-toggle {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #94A3B8;
+            cursor: pointer;
+            padding: 4px;
+            transition: color 0.2s;
+            user-select: none;
+        }
+        .eye-toggle:hover {
+            color: var(--primary);
+        }
+
+        /* Hide Edge default reveal/clear buttons */
+        ::-ms-reveal, ::-ms-clear {
+            display: none !important;
+        }
+
+        /* ── Options Row ── */
+        .options-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 28px;
+        }
+        .remember-me {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13.5px;
+            color: var(--text-muted);
+            cursor: pointer;
+            font-weight: 500;
+        }
+        .remember-me input {
+            width: 16px;
+            height: 16px;
+            accent-color: var(--primary);
+            cursor: pointer;
+            border-radius: 4px;
+        }
+        .forgot-link {
+            font-size: 13.5px;
+            font-weight: 700;
+            color: var(--primary);
+            text-decoration: none;
+            transition: color 0.2s;
+        }
+        .forgot-link:hover {
+            color: var(--primary-hover);
+        }
+
+        /* ── Buttons ── */
         .btn-submit {
-            width: 100%; padding: 15px;
-            background: var(--blue); color: #fff;
-            border: none; border-radius: 12px;
-            font-family: 'Inter', sans-serif;
-            font-size: 15px; font-weight: 700;
-            cursor: pointer; letter-spacing: .2px;
-            transition: background .15s, transform .1s, box-shadow .15s;
-            box-shadow: 0 4px 16px rgba(37,99,235,.4);
-            display: flex; align-items: center; justify-content: center; gap: 8px;
+            width: 100%;
+            padding: 14px;
+            background: var(--primary);
+            color: #fff;
+            border: none;
+            border-radius: 14px;
+            font-family: inherit;
+            font-size: 15px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+            box-shadow: 0 4px 14px var(--primary-glow);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
         }
-        .btn-submit:hover  { background: var(--blue-dark); box-shadow: 0 6px 20px rgba(37,99,235,.45); }
-        .btn-submit:active { transform: scale(.99); }
-
-        /* Footer */
-        .form-footer {
-            text-align: center; margin-top: 28px;
-            font-size: 13.5px; color: var(--text-2);
+        .btn-submit:hover {
+            background: var(--primary-hover);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px var(--primary-glow);
         }
-        .form-footer a { color: var(--blue); font-weight: 700; text-decoration: none; }
-        .form-footer a:hover { text-decoration: underline; }
+        .btn-submit:active {
+            transform: translateY(0);
+        }
 
-        /* Responsive */
-        @media (max-width: 900px) {
-            .page { grid-template-columns: 1fr; }
-            .left  { display: none; }
-            .right { padding: 40px 28px; }
+        /* ── Error Box ── */
+        .error-container {
+            background: var(--error-bg);
+            border: 1px solid #FECACA;
+            border-radius: 12px;
+            padding: 12px 16px;
+            margin-bottom: 24px;
+            font-size: 13px;
+            color: var(--error);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: 600;
+        }
+
+        /* ── Card Footer ── */
+        .card-footer {
+            text-align: center;
+            margin-top: 32px;
+            font-size: 13.5px;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+        .card-footer a {
+            color: var(--primary);
+            font-weight: 700;
+            text-decoration: none;
+            transition: color 0.2s;
+        }
+        .card-footer a:hover {
+            color: var(--primary-hover);
         }
     </style>
 </head>
 <body>
-<div class="page">
 
-    <!-- ══════════ LEFT ══════════ -->
-    <div class="left">
-        <div class="logo">
-            <div class="logo-icon">🚐</div>
-            <div>
-                <div class="logo-name">MaaS</div>
-                <div class="logo-sub">Mobility as a Service</div>
-            </div>
+    <!-- Blurry Ambient Background Details -->
+    <div class="blur-orb-1"></div>
+    <div class="blur-orb-2"></div>
+
+    <!-- Centered Login Card -->
+    <div class="login-card">
+        
+        <!-- Brand Header Logo -->
+        <div class="brand-header">
+            <a href="/" class="logo-wrap">
+                <div class="logo-icon">🚐</div>
+                <span class="logo-name">MaaS</span>
+            </a>
+            <div class="logo-tagline">Mobility as a Service</div>
         </div>
 
-        <div class="hero">
-            <h1>Smart Mobility,<br><span>Better</span> Tomorrow</h1>
-            <p>Connect with nearby mobile vendors, track in real-time, place orders and enjoy convenient services at your doorstep.</p>
-
-            <div class="feat-list">
-                <div class="feat-item">
-                    <div class="feat-icon">📍</div>
-                    <div>
-                        <div class="feat-text">Live Vendor Tracking</div>
-                        <div class="feat-sub">See vendors moving in real-time on the map</div>
-                    </div>
-                </div>
-                <div class="feat-item">
-                    <div class="feat-icon">🛒</div>
-                    <div>
-                        <div class="feat-text">Easy Ordering</div>
-                        <div class="feat-sub">Browse products and place orders instantly</div>
-                    </div>
-                </div>
-                <div class="feat-item">
-                    <div class="feat-icon">🔔</div>
-                    <div>
-                        <div class="feat-text">Real-time Updates</div>
-                        <div class="feat-sub">Get notified at every step of your order</div>
-                    </div>
-                </div>
-            </div>
+        <!-- Title Heading -->
+        <div class="welcome-heading">
+            <h2 class="welcome-title">Welcome Back</h2>
+            <p class="welcome-subtitle">Sign in to your dashboard to track moving vendors and manage your cart.</p>
         </div>
 
-        <div class="trust-badge">
-            <div class="trust-icon">🛡️</div>
-            <div class="trust-text">
-                <strong>Secure &amp; Trusted Platform</strong>
-                Your data is protected with advanced security
-            </div>
+        <!-- Laravel Auth Error Box -->
+        @if($errors->any())
+        <div class="error-container">
+            ⚠️ {{ $errors->first() }}
         </div>
+        @endif
+
+        <!-- Form Submission -->
+        <form method="POST" action="{{ route('login') }}">
+            @csrf
+
+            <!-- Email Field -->
+            <div class="form-group">
+                <label class="form-label">Email Address</label>
+                <div class="input-wrapper">
+                    <span class="input-icon">✉️</span>
+                    <input
+                        class="form-input"
+                        type="email"
+                        name="email"
+                        placeholder="name@domain.com"
+                        value="{{ old('email') }}"
+                        required
+                        autofocus
+                    >
+                </div>
+            </div>
+
+            <!-- Password Field -->
+            <div class="form-group">
+                <label class="form-label">Password</label>
+                <div class="input-wrapper">
+                    <span class="input-icon">🔒</span>
+                    <input
+                        class="form-input"
+                        type="password"
+                        name="password"
+                        id="pw"
+                        placeholder="••••••••"
+                        required
+                    >
+                    <span class="eye-toggle" onclick="togglePw()" id="eyeToggleBtn">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                            <circle cx="12" cy="12" r="3"></circle>
+                        </svg>
+                    </span>
+                </div>
+            </div>
+
+            <!-- Remember & Forgot Options -->
+            <div class="options-row">
+                <label class="remember-me">
+                    <input type="checkbox" name="remember" {{ old('remember') ? 'checked' : '' }}>
+                    Remember me
+                </label>
+                @if(Route::has('password.request'))
+                <a href="{{ route('password.request') }}" class="forgot-link">Forgot password?</a>
+                @endif
+            </div>
+
+            <!-- Submit Button -->
+            <button type="submit" class="btn-submit">
+                Sign In &nbsp;→
+            </button>
+        </form>
+
+        <!-- Redirect to Registration -->
+        <div class="card-footer">
+            Don't have an account?
+            <a href="{{ route('register') }}">Create account</a>
+        </div>
+
     </div>
 
-    <!-- ══════════ RIGHT ══════════ -->
-    <div class="right">
-        <div class="form-box">
-
-            <div class="form-header">
-                <div class="form-badge">
-                    <span class="dot"></span>
-                    MaaS Platform
-                </div>
-                <h2>Welcome Back!</h2>
-                <p>Sign in to your account to continue</p>
-            </div>
-
-            @if($errors->any())
-            <div class="err-box">
-                ⚠️ {{ $errors->first() }}
-            </div>
-            @endif
-
-            <form method="POST" action="{{ route('login') }}">
-                @csrf
-
-                <div class="field">
-                    <label class="field-label">Email Address</label>
-                    <div class="field-wrap">
-                        <span class="f-icon">✉️</span>
-                        <input
-                            class="f-input"
-                            type="email"
-                            name="email"
-                            placeholder="you@example.com"
-                            value="{{ old('email') }}"
-                            required
-                            autofocus
-                        >
-                    </div>
-                </div>
-
-                <div class="field">
-                    <label class="field-label">Password</label>
-                    <div class="field-wrap">
-                        <span class="f-icon">🔒</span>
-                        <input
-                            class="f-input"
-                            type="password"
-                            name="password"
-                            id="pw"
-                            placeholder="Enter your password"
-                            required
-                        >
-                        <span class="f-eye" onclick="togglePw()">👁</span>
-                    </div>
-                </div>
-
-                <div class="options-row">
-                    <label class="remember">
-                        <input type="checkbox" name="remember" {{ old('remember') ? 'checked' : '' }}>
-                        Remember me
-                    </label>
-                    @if(Route::has('password.request'))
-                    <a href="{{ route('password.request') }}" class="forgot-link">Forgot password?</a>
-                    @endif
-                </div>
-
-                <button type="submit" class="btn-submit">
-                    Sign In &nbsp;→
-                </button>
-            </form>
-
-            <div class="form-footer">
-                Don't have an account?
-                <a href="{{ route('register') }}">Create account</a>
-            </div>
-
-        </div>
-    </div>
-</div>
-
-<script>
-function togglePw() {
-    const f = document.getElementById('pw');
-    f.type = f.type === 'password' ? 'text' : 'password';
-}
-</script>
+    <!-- Toggle Password Visibility JS -->
+    <script>
+        function togglePw() {
+            const inputField = document.getElementById('pw');
+            const eyeBtn = document.getElementById('eyeToggleBtn');
+            if (inputField.type === 'password') {
+                inputField.type = 'text';
+                eyeBtn.innerHTML = `
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
+                        <line x1="1" y1="1" x2="23" y2="23"></line>
+                    </svg>
+                `;
+            } else {
+                inputField.type = 'password';
+                eyeBtn.innerHTML = `
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                        <circle cx="12" cy="12" r="3"></circle>
+                    </svg>
+                `;
+            }
+        }
+    </script>
 </body>
 </html>

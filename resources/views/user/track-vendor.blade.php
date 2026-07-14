@@ -5,119 +5,116 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>Track {{ $vendor->business_name }} — MaaS</title>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://maps.googleapis.com/maps/api/js?key={{ env('GOOGLE_MAPS_API_KEY') }}"></script>
+    <script src="https://js.pusher.com/8.4.0/pusher.min.js"></script>
     <style>
         *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
         :root {
-            --blue:      #2563EB;
-            --blue-dark: #1D4ED8;
-            --blue-light:#EFF6FF;
-            --text-1:    #111827;
-            --text-2:    #4B5563;
-            --text-3:    #9CA3AF;
-            --border:    #E5E7EB;
-            --surface:   #FFFFFF;
-            --bg:        #F8FAFF;
+            --primary: #10B981; --primary-hover: #059669;
+            --bg: #F8FAFC; --surface: #FFFFFF;
+            --text-main: #0F172A; --text-muted: #64748B;
+            --border: #E2E8F0; --success: #10B981; --success-bg: #ECFDF5;
+            --warning: #F59E0B; --warning-bg: #FFFBEB;
+            --danger: #EF4444; --info: #3B82F6; --info-bg: #EFF6FF;
+            --purple: #8B5CF6; --purple-bg: #F5F3FF;
         }
-        html, body { height: 100%; font-family: 'Inter', sans-serif; color: var(--text-1); overflow: hidden; }
+        html, body { height: 100%; font-family: 'Plus Jakarta Sans', sans-serif; color: var(--text-main); overflow: hidden; background: var(--bg); }
+        .shell { display: grid; grid-template-columns: 1fr 400px; height: 100vh; }
 
-        .shell { display: grid; grid-template-columns: 1fr 360px; height: 100vh; }
-
-        /* Map */
         #track-map { height: 100%; width: 100%; }
 
-        /* Panel */
-        .panel {
-            background: var(--surface); border-left: 1px solid var(--border);
-            display: flex; flex-direction: column; overflow-y: auto;
-        }
+        .map-controls { position: absolute; top: 14px; left: 14px; z-index: 500; display: flex; gap: 8px; }
+        .map-ctrl-btn { background: #fff; border: none; border-radius: 10px; padding: 9px 14px; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 12.5px; font-weight: 600; cursor: pointer; box-shadow: 0 2px 10px rgba(0,0,0,.12); transition: all .15s; }
+        .map-ctrl-btn:hover { background: var(--primary); color: #fff; }
+        .map-wrap { position: relative; }
 
-        /* Header */
-        .panel-header {
-            padding: 20px; border-bottom: 1px solid var(--border);
-            background: linear-gradient(135deg, #1e3a8a, #2563EB);
-            color: #fff;
-        }
-        .ph-back {
-            display: inline-flex; align-items: center; gap: 6px;
-            color: rgba(255,255,255,.8); font-size: 13px; font-weight: 500;
-            text-decoration: none; margin-bottom: 16px;
-            transition: color .15s;
-        }
-        .ph-back:hover { color: #fff; }
-        .ph-vendor { display: flex; align-items: center; gap: 14px; }
-        .ph-icon { width: 52px; height: 52px; border-radius: 50%; background: rgba(255,255,255,.2); display: grid; place-items: center; font-size: 24px; border: 2px solid rgba(255,255,255,.3); flex-shrink: 0; }
-        .ph-name { font-size: 18px; font-weight: 800; }
-        .ph-type { font-size: 13px; color: rgba(255,255,255,.7); margin-top: 2px; }
-        .ph-live { display: inline-flex; align-items: center; gap: 6px; background: rgba(255,255,255,.15); border-radius: 999px; padding: 4px 12px; font-size: 12px; font-weight: 600; margin-top: 8px; }
-        .ph-live .dot { width: 7px; height: 7px; border-radius: 50%; background: #4ADE80; animation: blink 1.5s infinite; }
+        .live-badge { position: absolute; top: 14px; right: 14px; z-index: 500; background: #fff; border-radius: 10px; padding: 8px 14px; box-shadow: 0 2px 10px rgba(0,0,0,.12); display: flex; align-items: center; gap: 7px; font-size: 12.5px; font-weight: 600; }
+        .live-dot { width: 8px; height: 8px; border-radius: 50%; background: #22C55E; animation: blink 1.5s infinite; }
         @keyframes blink { 0%,100%{opacity:1} 50%{opacity:.3} }
 
-        /* ETA card */
-        .eta-card {
-            margin: 16px; background: var(--blue-light);
-            border: 1.5px solid #BFDBFE; border-radius: 14px; padding: 16px;
-        }
-        .eta-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
-        .eta-num  { font-size: 32px; font-weight: 800; color: var(--blue); line-height: 1; }
-        .eta-unit { font-size: 13px; color: var(--text-2); margin-top: 2px; }
-        .eta-dist { font-size: 18px; font-weight: 700; color: var(--text-1); }
-        .eta-dist-unit { font-size: 12px; color: var(--text-3); }
-        .eta-bar  { background: #BFDBFE; border-radius: 999px; height: 6px; overflow: hidden; margin-top: 12px; }
-        .eta-fill { height: 100%; border-radius: 999px; background: var(--blue); width: 50%; transition: width 1s ease; }
+        /* Map legend */
+        .map-legend { position: absolute; bottom: 40px; left: 14px; z-index: 500; background: rgba(255,255,255,.95); backdrop-filter: blur(8px); border-radius: 12px; padding: 12px 16px; box-shadow: 0 4px 14px rgba(0,0,0,.1); }
+        .legend-item { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; color: var(--text-main); margin-bottom: 6px; }
+        .legend-item:last-child { margin-bottom: 0; }
+        .legend-line { width: 24px; height: 4px; border-radius: 2px; flex-shrink: 0; }
 
-        /* Info section */
-        .info-section { padding: 16px; }
-        .info-title { font-weight: 700; font-size: 14px; margin-bottom: 12px; color: var(--text-1); }
+        .panel { background: var(--surface); border-left: 1px solid var(--border); display: flex; flex-direction: column; overflow: hidden; }
+        .panel-header { padding: 24px; border-bottom: 1px solid var(--border); background: linear-gradient(135deg, #1E1B4B, #312E81); color: #fff; flex-shrink: 0; }
+        .ph-back { display: inline-flex; align-items: center; gap: 8px; color: rgba(255,255,255,.8); font-size: 13.5px; font-weight: 600; text-decoration: none; margin-bottom: 20px; transition: color .2s; }
+        .ph-back:hover { color: #fff; }
+        .ph-vendor { display: flex; align-items: center; gap: 16px; }
+        .ph-icon { width: 56px; height: 56px; border-radius: 16px; background: rgba(255,255,255,.1); display: grid; place-items: center; font-size: 26px; border: 1.5px solid rgba(255,255,255,.15); flex-shrink: 0; }
+        .ph-name { font-size: 18px; font-weight: 800; letter-spacing: -0.5px; }
+        .ph-type { font-size: 13px; color: rgba(255,255,255,.7); margin-top: 3px; font-weight: 500; }
+        .ph-live { display: inline-flex; align-items: center; gap: 6px; background: rgba(16,185,129,0.15); color: #34D399; border-radius: 999px; padding: 4px 12px; font-size: 12px; font-weight: 700; margin-top: 10px; border: 1px solid rgba(52,211,153,0.2); }
+        .ph-live .dot { width: 7px; height: 7px; border-radius: 50%; background: #34D399; animation: blink 1.5s infinite; }
+        #live-status { font-size: 11px; color: rgba(255,255,255,.65); margin-top: 5px; }
 
-        .info-row {
-            display: flex; align-items: center; gap: 12px;
-            padding: 10px 0; border-bottom: 1px solid var(--border);
-        }
+        .panel-body { flex: 1; overflow-y: auto; display: flex; flex-direction: column; min-height: 0; }
+
+        .eta-card { margin: 20px 24px; background: rgba(16,185,129,.05); border: 1px solid rgba(16,185,129,.15); border-radius: 18px; padding: 20px; }
+        .eta-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+        .eta-num  { font-size: 32px; font-weight: 800; color: var(--primary); line-height: 1; }
+        .eta-unit { font-size: 12px; color: var(--text-muted); font-weight: 600; margin-top: 4px; }
+        .eta-dist { font-size: 18px; font-weight: 800; color: var(--text-main); }
+        .eta-mode { font-size: 11px; color: var(--primary); font-weight: 600; margin-top: 4px; }
+        .eta-bar  { background: var(--border); border-radius: 999px; height: 6px; overflow: hidden; margin-top: 14px; }
+        .eta-fill { height: 100%; border-radius: 999px; background: var(--primary); width: 50%; transition: width 1s ease; }
+
+        /* Route & proximity cards */
+        .route-card { margin: 0 24px 12px; border-radius: 12px; padding: 12px 14px; font-size: 13px; font-weight: 600; display: none; border: 1px solid; }
+        .proximity-card { margin: 0 24px 12px; border-radius: 12px; padding: 12px 14px; font-size: 13px; font-weight: 600; display: none; border: 1px solid var(--border); }
+
+        .info-section { padding: 0 24px 20px; }
+        .info-title { font-weight: 800; font-size: 13px; margin-bottom: 14px; color: var(--text-main); text-transform: uppercase; letter-spacing: 0.5px; }
+        .info-row { display: flex; align-items: center; gap: 14px; padding: 12px 0; border-bottom: 1px solid var(--border); }
         .info-row:last-child { border-bottom: none; }
-        .info-icon { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; font-size: 16px; flex-shrink: 0; }
-        .info-label { font-size: 12px; color: var(--text-3); }
-        .info-value { font-size: 13.5px; font-weight: 600; color: var(--text-1); margin-top: 1px; }
+        .info-icon { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; font-size: 18px; flex-shrink: 0; }
+        .info-label { font-size: 11px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; }
+        .info-value { font-size: 14px; font-weight: 600; color: var(--text-main); margin-top: 2px; }
 
-        /* Actions */
-        .actions { padding: 16px; display: flex; flex-direction: column; gap: 10px; }
-        .btn {
-            width: 100%; padding: 13px; border-radius: 12px;
-            font-family: 'Inter', sans-serif; font-size: 14px; font-weight: 600;
-            cursor: pointer; display: flex; align-items: center; justify-content: center;
-            gap: 8px; text-decoration: none; text-align: center;
-            transition: all .15s; border: none;
-        }
-        .btn-primary { background: var(--blue); color: #fff; }
-        .btn-primary:hover { background: var(--blue-dark); }
-        .btn-outline { background: var(--surface); color: var(--text-1); border: 1.5px solid var(--border); }
+        .actions { padding: 0 24px 20px; display: flex; flex-direction: column; gap: 10px; }
+        .btn { width: 100%; padding: 12px; border-radius: 12px; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 13.5px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; text-align: center; transition: all .2s; border: none; }
+        .btn-primary { background: var(--primary); color: #fff; box-shadow: 0 4px 12px rgba(16,185,129,.2); }
+        .btn-primary:hover { background: var(--primary-hover); transform: translateY(-1px); }
+        .btn-outline { background: var(--surface); color: var(--text-main); border: 1.5px solid var(--border); }
         .btn-outline:hover { background: var(--bg); }
-        .btn-danger  { background: #FEF2F2; color: #DC2626; border: 1.5px solid #FECACA; }
-        .btn-danger:hover { background: #FEE2E2; }
+        .btn-danger { background: #FEF2F2; color: var(--danger); border: 1px solid rgba(239,68,68,.2); }
+        .btn-danger:hover { background: var(--danger); color: #fff; }
 
-        /* Products preview */
-        .products-preview { padding: 0 16px 16px; }
-        .product-item {
-            display: flex; align-items: center; justify-content: space-between;
-            padding: 10px 0; border-bottom: 1px solid var(--border);
-        }
+        .products-preview { padding: 0 24px 24px; border-top: 1px solid var(--border); margin-top: 10px; padding-top: 20px; }
+        .product-item { display: flex; align-items: center; justify-content: space-between; padding: 12px 0; border-bottom: 1px solid var(--border); }
         .product-item:last-child { border-bottom: none; }
-        .pi-name  { font-weight: 500; font-size: 13.5px; }
-        .pi-price { font-weight: 700; color: var(--blue); font-size: 13.5px; }
+        .pi-name  { font-weight: 600; font-size: 13.5px; }
+        .pi-price { font-weight: 700; color: var(--primary); font-size: 13.5px; }
     </style>
+    <link rel="stylesheet" href="/css/responsive-mobile.css">
 </head>
 <body>
 <div class="shell">
 
     <!-- MAP -->
-    <div id="track-map"></div>
+    <div class="map-wrap" style="position:relative;">
+        <div class="map-controls">
+            <button class="map-ctrl-btn" onclick="centerOnVendor()">🚐 Vendor</button>
+            <button class="map-ctrl-btn" onclick="centerOnUser()">🧍 Me</button>
+            <button class="map-ctrl-btn" onclick="fitAll()">⛶ All</button>
+        </div>
+        <div class="live-badge">
+            <div class="live-dot"></div>
+            <span id="map-status">Live</span>
+        </div>
+        <div class="map-legend" id="map-legend" style="display:none;">
+            <div class="legend-item"><div class="legend-line" style="background:#EF4444;"></div> Vendor's planned route</div>
+            <div class="legend-item"><div class="legend-line" style="background:#3B82F6;"></div> Distance to vendor</div>
+            <div class="legend-item" id="legend-green" style="display:none;"><div class="legend-line" style="background:#10B981;border-top:3px dashed #10B981;height:0;width:24px;"></div> On vendor's route ✅</div>
+        </div>
+        <div id="track-map"></div>
+    </div>
 
     <!-- PANEL -->
     <div class="panel">
-
-        <!-- Header -->
         <div class="panel-header">
             <a href="{{ route('user.home') }}" class="ph-back">← Back to Map</a>
             <div class="ph-vendor">
@@ -126,214 +123,432 @@
                     <div class="ph-name">{{ $vendor->business_name }}</div>
                     <div class="ph-type">{{ $vendor->category->name }} · {{ $vendor->user->name }}</div>
                     <div class="ph-live"><span class="dot"></span> Live Tracking</div>
+                    <div id="live-status">Connecting...</div>
                 </div>
             </div>
         </div>
 
-        <!-- ETA Card -->
-        <div class="eta-card">
-            <div class="eta-top">
-                <div>
-                    <div class="eta-num" id="eta-min">--</div>
-                    <div class="eta-unit">minutes away</div>
-                </div>
-                <div style="text-align:right;">
-                    <div class="eta-dist" id="eta-dist">-- <span class="eta-dist-unit">km</span></div>
-                    <div style="font-size:12px;color:var(--text-3);margin-top:2px;">from you</div>
-                </div>
-            </div>
-            <div class="eta-bar"><div class="eta-fill" id="eta-bar-fill"></div></div>
-        </div>
+        <div class="panel-body">
 
-        <!-- Vendor Info -->
-        <div class="info-section">
-            <div class="info-title">Vendor Information</div>
-            <div class="info-row">
-                <div class="info-icon" style="background:#EFF6FF;">📞</div>
-                <div>
-                    <div class="info-label">Phone</div>
-                    <div class="info-value">{{ $vendor->phone ?? 'Not available' }}</div>
+            <!-- ETA Card -->
+            <div class="eta-card">
+                <div class="eta-top">
+                    <div>
+                        <div class="eta-num" id="eta-min">--</div>
+                        <div class="eta-unit">minutes away</div>
+                    </div>
+                    <div style="text-align:right;">
+                        <div class="eta-dist" id="eta-dist">--</div>
+                        <div class="eta-mode" id="eta-mode">Calculating route...</div>
+                        <div style="font-size:11px;color:var(--text-muted);margin-top:2px;" id="eta-updated"></div>
+                    </div>
                 </div>
+                <div class="eta-bar"><div class="eta-fill" id="eta-bar-fill"></div></div>
             </div>
-            <div class="info-row">
-                <div class="info-icon" style="background:#F0FDF4;">🚐</div>
-                <div>
-                    <div class="info-label">Vehicle</div>
-                    <div class="info-value">{{ $vendor->vehicle_number ?? 'Not available' }}</div>
-                </div>
-            </div>
-            <div class="info-row">
-                <div class="info-icon" style="background:#FFFBEB;">⭐</div>
-                <div>
-                    <div class="info-label">Rating</div>
-                    <div class="info-value" id="vendor-rating">Loading...</div>
-                </div>
-            </div>
-            <div class="info-row">
-                <div class="info-icon" style="background:#F5F3FF;">📦</div>
-                <div>
-                    <div class="info-label">Products</div>
-                    <div class="info-value">{{ $vendor->products->count() }} available</div>
-                </div>
-            </div>
-        </div>
 
-        <!-- Actions -->
-        <div class="actions">
-            <a href="{{ route('user.vendor', $vendor->id) }}" class="btn btn-primary">
-                🛒 Order from this Vendor
-            </a>
-            <button class="btn btn-outline" onclick="centerOnVendor()">
-                📍 Center on Vendor
-            </button>
-            <a href="{{ route('user.home') }}" class="btn btn-danger">
-                ✕ Stop Tracking
-            </a>
-        </div>
-
-        <!-- Products Preview -->
-        <div class="products-preview">
-            <div class="info-title">Available Products</div>
-            @foreach($vendor->products()->where('is_available', true)->take(5)->get() as $product)
-            <div class="product-item">
-                <span class="pi-name">{{ $product->name }}</span>
-                <span class="pi-price">Rs {{ number_format($product->price) }}/{{ $product->unit }}</span>
+            <!-- Route status -->
+            <div class="route-card" id="route-card">
+                <span id="route-status">Loading route...</span>
             </div>
-            @endforeach
-            @if($vendor->products()->where('is_available', true)->count() > 5)
-            <a href="{{ route('user.vendor', $vendor->id) }}" style="font-size:13px;color:var(--blue);font-weight:600;display:block;margin-top:10px;">
-                View all {{ $vendor->products()->where('is_available', true)->count() }} products →
-            </a>
+
+            <!-- Proximity status -->
+            <div class="proximity-card" id="proximity-card"></div>
+
+            <!-- Vendor Info -->
+            <div class="info-section">
+                <div class="info-title">Vendor Information</div>
+                <div class="info-row">
+                    <div class="info-icon" style="background:var(--info-bg);">📞</div>
+                    <div>
+                        <div class="info-label">Phone</div>
+                        <div class="info-value">{{ $vendor->phone ?? 'Not available' }}</div>
+                    </div>
+                </div>
+                <div class="info-row">
+                    <div class="info-icon" style="background:var(--success-bg);">🚐</div>
+                    <div>
+                        <div class="info-label">Vehicle</div>
+                        <div class="info-value">{{ $vendor->vehicle_number ?? 'Not available' }}</div>
+                    </div>
+                </div>
+                @if($vendor->category->slug !== 'garbage')
+                <div class="info-row">
+                    <div class="info-icon" style="background:var(--warning-bg);">⭐</div>
+                    <div>
+                        <div class="info-label">Rating</div>
+                        <div class="info-value" id="vendor-rating">Loading...</div>
+                    </div>
+                </div>
+                <div class="info-row">
+                    <div class="info-icon" style="background:var(--purple-bg);">📦</div>
+                    <div>
+                        <div class="info-label">Products</div>
+                        <div class="info-value">{{ $vendor->products->count() }} available</div>
+                    </div>
+                </div>
+                @endif
+            </div>
+
+            <!-- Actions -->
+            <div class="actions">
+                @if($vendor->category->slug !== 'garbage')
+                <a href="{{ route('user.vendor', $vendor->id) }}" class="btn btn-primary">🛒 Order from this Vendor</a>
+                @endif
+                <button class="btn btn-outline" onclick="fitAll()">⛶ Fit All on Map</button>
+                <a href="{{ route('user.home') }}" class="btn btn-danger">✕ Stop Tracking</a>
+            </div>
+
+            <!-- Products -->
+            @if($vendor->category->slug !== 'garbage')
+            <div class="products-preview">
+                <div class="info-title">Available Products</div>
+                @foreach($vendor->products()->where('is_available', true)->take(5)->get() as $product)
+                <div class="product-item">
+                    <span class="pi-name">{{ $product->name }}</span>
+                    <span class="pi-price">Rs {{ number_format($product->price) }}/{{ $product->unit }}</span>
+                </div>
+                @endforeach
+                @if($vendor->products()->where('is_available', true)->count() > 5)
+                <a href="{{ route('user.vendor', $vendor->id) }}" style="font-size:13px;color:var(--primary);font-weight:600;display:block;margin-top:12px;text-decoration:none;">
+                    View all {{ $vendor->products()->where('is_available', true)->count() }} products →
+                </a>
+                @endif
+            </div>
             @endif
         </div>
-
     </div>
 </div>
 
 <script>
+// ══ CUSTOM HTML MARKER ══
+class HtmlMarker extends google.maps.OverlayView {
+    constructor(o){super();this.pos=o.position;this.html=o.html;this.ax=o.anchor?o.anchor.x:26;this.ay=o.anchor?o.anchor.y:60;this.div=null;this._clicks=[];if(o.map)this.setMap(o.map);}
+    onAdd(){this.div=document.createElement('div');this.div.style.position='absolute';this.div.style.cursor='pointer';this.div.innerHTML=this.html;this._clicks.forEach(fn=>this.div.addEventListener('click',fn));this.getPanes().overlayMouseTarget.appendChild(this.div);}
+    draw(){if(!this.div||!this.getProjection())return;const p=this.getProjection().fromLatLngToDivPixel(this.pos);if(p){this.div.style.left=(p.x-this.ax)+'px';this.div.style.top=(p.y-this.ay)+'px';}}
+    onRemove(){if(this.div?.parentNode)this.div.parentNode.removeChild(this.div);this.div=null;}
+    setPosition(p){this.pos=p;this.draw();}
+    getPosition(){return this.pos;}
+    setHtml(h){this.html=h;if(this.div)this.div.innerHTML=h;}
+    addClick(fn){this._clicks.push(fn);if(this.div)this.div.addEventListener('click',fn);}
+}
+
 const vendorId = {{ $vendor->id }};
-const map = L.map('track-map', { zoomControl: false }).setView([7.2083, 79.8358], 14);
-L.control.zoom({ position: 'bottomright' }).addTo(map);
-L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    attribution: '© OpenStreetMap'
-}).addTo(map);
 
-setTimeout(() => map.invalidateSize(), 200);
-
-// Icons
-const vendorIcon = L.divIcon({
-    className: '',
-    html: `<div style="width:48px;height:48px;border-radius:50%;background:#2563EB;display:grid;place-items:center;font-size:22px;border:3px solid #fff;box-shadow:0 3px 12px rgba(37,99,235,.4);">{{ $vendor->category->emoji }}</div>`,
-    iconSize: [48,48], iconAnchor: [24,24]
+// ══ MAP ══
+const map = new google.maps.Map(document.getElementById('track-map'), {
+    center: {lat: 8.568, lng: 81.232},
+    zoom: 15,
+    mapTypeId: 'hybrid',
+    zoomControl: true,
+    zoomControlOptions: { position: google.maps.ControlPosition.RIGHT_BOTTOM },
+    streetViewControl: false,
+    mapTypeControl: false,
+    fullscreenControl: false
 });
 
-const userIcon = L.divIcon({
-    className: '',
-    html: `<div style="width:16px;height:16px;border-radius:50%;background:#22C55E;border:3px solid #fff;box-shadow:0 0 0 5px rgba(34,197,94,.2);"></div>`,
-    iconSize: [16,16], iconAnchor: [8,8]
-});
+const directionsService = new google.maps.DirectionsService();
 
-let vendorMarker = null;
-let userMarker   = null;
-let routeLine    = null;
-let userLat      = null;
-let userLng      = null;
+// ══ ICON BUILDERS ══
+function makeVendorHtml(bearing) {
+    return `<div style="width:52px;height:60px;filter:drop-shadow(0 3px 8px rgba(16,185,129,.5));">
+        <div style="width:0;height:0;border-left:7px solid transparent;border-right:7px solid transparent;border-bottom:12px solid #059669;margin:0 auto;margin-bottom:-2px;transform:rotate(${bearing}deg);"></div>
+        <div style="width:52px;height:52px;border-radius:50%;background:#10B981;display:grid;place-items:center;font-size:24px;border:3px solid #fff;box-shadow:0 3px 12px rgba(16,185,129,.4);">{{ $vendor->category->emoji }}</div>
+    </div>`;
+}
 
-// Get user location
+// ══ STATE ══
+let vendorMarker    = null;
+let userMarker      = null;
+let blueRenderer    = null;   // BLUE — real road distance vendor→customer
+let greenLine       = null;   // GREEN — customer to nearest route point
+let redRoute        = null;   // RED — vendor's planned route
+let userLat         = null, userLng = null;
+let lastVendorLat   = null, lastVendorLng = null;
+let lastRouteTime   = 0, currentBearing = 0;
+let vendorRouteCoords = [];   // stored for proximity check
+
+// ══ DISTANCE ══
+function calcDist(lat1,lng1,lat2,lng2) {
+    const R=6371,dLat=(lat2-lat1)*Math.PI/180,dLng=(lng2-lng1)*Math.PI/180;
+    const a=Math.sin(dLat/2)**2+Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLng/2)**2;
+    return R*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a));
+}
+
+// ══ BEARING ══
+function calcBearing(lat1,lng1,lat2,lng2) {
+    const dLng=(lng2-lng1)*Math.PI/180;
+    const y=Math.sin(dLng)*Math.cos(lat2*Math.PI/180);
+    const x=Math.cos(lat1*Math.PI/180)*Math.sin(lat2*Math.PI/180)-Math.sin(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.cos(dLng);
+    return (Math.atan2(y,x)*180/Math.PI+360)%360;
+}
+
+// ══ MAP CONTROLS ══
+function centerOnVendor() { if(vendorMarker) { map.panTo(vendorMarker.getPosition()); map.setZoom(16); } }
+function centerOnUser()   { if(userLat) { map.panTo(new google.maps.LatLng(userLat,userLng)); map.setZoom(16); } }
+function fitAll() {
+    const bounds = new google.maps.LatLngBounds();
+    let hasPoints = false;
+    if(vendorMarker) { bounds.extend(vendorMarker.getPosition()); hasPoints=true; }
+    if(userLat) { bounds.extend(new google.maps.LatLng(userLat,userLng)); hasPoints=true; }
+    vendorRouteCoords.forEach(c => { bounds.extend(new google.maps.LatLng(c[0],c[1])); hasPoints=true; });
+    if(hasPoints) map.fitBounds(bounds, {top:50,bottom:50,left:50,right:50});
+}
+
+// ══ LOAD VENDOR PLANNED ROUTE (RED LINE) ══
+async function loadVendorRoute() {
+    try {
+        const res  = await fetch(`/api/vendor/${vendorId}/route`);
+        const data = await res.json();
+
+        if (!data.route || !data.route.route_coordinates) return;
+
+        const coords = data.route.route_coordinates;
+        if (!Array.isArray(coords) || coords.length < 2) return;
+
+        const path = coords.map(c => ({lat: parseFloat(c.lat), lng: parseFloat(c.lng)}));
+        vendorRouteCoords = coords.map(c => [parseFloat(c.lat), parseFloat(c.lng)]);
+
+        if (redRoute) redRoute.setMap(null);
+
+        redRoute = new google.maps.Polyline({
+            path: path,
+            strokeColor: '#EF4444',
+            strokeWeight: 5,
+            strokeOpacity: 0.8,
+            map: map
+        });
+
+        const bounds = new google.maps.LatLngBounds();
+        path.forEach(p => bounds.extend(p));
+        map.fitBounds(bounds, {top:40,bottom:40,left:40,right:40});
+
+        const routeCard   = document.getElementById('route-card');
+        const routeStatus = document.getElementById('route-status');
+        if (routeCard) {
+            routeCard.style.display      = 'block';
+            routeCard.style.background   = '#FEF2F2';
+            routeCard.style.borderColor  = '#FECACA';
+            routeCard.style.color        = '#DC2626';
+        }
+        if (routeStatus) {
+            routeStatus.textContent = '🔴 Vendor route: ' + data.route.route_name + ' (' + data.route.total_distance + ' km)';
+        }
+
+        document.getElementById('map-legend').style.display = 'block';
+
+    } catch(e) { console.log('Route load error:', e); }
+}
+
+// ══ PROXIMITY CHECK ══
+function isNearRoute(lat, lng, threshold=0.5) {
+    for (const coord of vendorRouteCoords) {
+        if (calcDist(lat, lng, coord[0], coord[1]) <= threshold) return true;
+    }
+    return false;
+}
+function getNearestPoint(lat, lng) {
+    let minDist=Infinity, nearest=null;
+    vendorRouteCoords.forEach(c=>{
+        const d=calcDist(lat,lng,c[0],c[1]);
+        if(d<minDist){minDist=d;nearest=c;}
+    });
+    return nearest;
+}
+
+// ══ BLUE REAL ROAD ROUTE + PROXIMITY CHECK ══
+async function updateRoadRoute(vLat,vLng,uLat,uLng) {
+    if(Date.now()-lastRouteTime<8000) return;
+    lastRouteTime=Date.now();
+
+    // Remove old green line
+    if(greenLine) { greenLine.setMap(null); greenLine=null; }
+
+    try {
+        const request = {
+            origin: new google.maps.LatLng(vLat, vLng),
+            destination: new google.maps.LatLng(uLat, uLng),
+            travelMode: google.maps.TravelMode.DRIVING
+        };
+
+        directionsService.route(request, function(result, status) {
+            if (status === 'OK') {
+                if (blueRenderer) blueRenderer.setMap(null);
+                blueRenderer = new google.maps.DirectionsRenderer({
+                    map: map,
+                    directions: result,
+                    suppressMarkers: true,
+                    polylineOptions: { strokeColor: '#3B82F6', strokeWeight: 4, strokeOpacity: 0.75 }
+                });
+
+                const leg = result.routes[0].legs[0];
+                const duration = Math.max(1, Math.round(leg.duration.value / 60));
+                const distance = (leg.distance.value / 1000).toFixed(1);
+
+                document.getElementById('eta-min').textContent  = '~'+duration;
+                document.getElementById('eta-dist').textContent = distance+' km';
+                document.getElementById('eta-mode').textContent = '🔵 Real road distance';
+                document.getElementById('eta-updated').textContent = 'Updated '+new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+                document.getElementById('map-status').textContent = duration+' min';
+                const pct=Math.max(10,Math.min(90,100-(parseFloat(distance)/5*100)));
+                document.getElementById('eta-bar-fill').style.width=pct+'%';
+            } else {
+                // Fallback
+                if (blueRenderer) blueRenderer.setMap(null);
+                const dist=calcDist(vLat,vLng,uLat,uLng);
+                const eta =Math.max(1,Math.round(dist/0.5));
+                document.getElementById('eta-min').textContent  = '~'+eta;
+                document.getElementById('eta-dist').textContent = dist.toFixed(1)+' km';
+                document.getElementById('eta-mode').textContent = '📏 Straight-line estimate';
+            }
+        });
+    } catch(e) {
+        console.log('Directions error:', e);
+    }
+
+    // ══ PROXIMITY CHECK ══
+    if (vendorRouteCoords.length > 0) {
+        const onRoute = isNearRoute(uLat, uLng, 0.5);
+        const pc = document.getElementById('proximity-card');
+        if (pc) {
+            pc.style.display = 'block';
+            if (onRoute) {
+                pc.textContent       = '✅ You are on the vendor\'s route!';
+                pc.style.background  = '#ECFDF5';
+                pc.style.borderColor = '#A7F3D0';
+                pc.style.color       = '#059669';
+                const nearest = getNearestPoint(uLat, uLng);
+                if (nearest) {
+                    greenLine = new google.maps.Polyline({
+                        path: [{lat:uLat,lng:uLng},{lat:nearest[0],lng:nearest[1]}],
+                        strokeColor: '#10B981', strokeWeight: 3, strokeOpacity: 0.8,
+                        icons: [{icon:{path:'M 0,-1 0,1',strokeOpacity:1,scale:3},offset:'0',repeat:'12px'}],
+                        map: map
+                    });
+                    document.getElementById('legend-green').style.display = 'flex';
+                }
+            } else {
+                pc.textContent       = '⚠️ You are not on the vendor\'s route';
+                pc.style.background  = '#FFFBEB';
+                pc.style.borderColor = '#FDE68A';
+                pc.style.color       = '#D97706';
+                document.getElementById('legend-green').style.display = 'none';
+            }
+        }
+    }
+}
+
+// ══ UPDATE VENDOR POSITION ══
+function updatePosition(newLat, newLng) {
+    const moved = lastVendorLat!==null && (Math.abs(newLat-lastVendorLat)>0.000001 || Math.abs(newLng-lastVendorLng)>0.000001);
+    const newPos = new google.maps.LatLng(newLat, newLng);
+
+    if(vendorMarker) {
+        if(moved) {
+            currentBearing = calcBearing(lastVendorLat,lastVendorLng,newLat,newLng);
+            vendorMarker.setHtml(makeVendorHtml(currentBearing));
+            vendorMarker.setPosition(newPos);
+            document.getElementById('live-status').textContent = '🚐 Moving...';
+            document.getElementById('map-status').textContent  = 'Moving';
+        } else {
+            document.getElementById('live-status').textContent = '📍 Standing by';
+        }
+    } else {
+        vendorMarker = new HtmlMarker({position: newPos, html: makeVendorHtml(0), anchor:{x:26,y:60}, map: map});
+        map.panTo(newPos);
+        map.setZoom(16);
+        document.getElementById('live-status').textContent = '✅ Connected';
+    }
+
+    lastVendorLat = newLat;
+    lastVendorLng = newLng;
+
+    if(userLat && userLng) updateRoadRoute(newLat,newLng,userLat,userLng);
+}
+
+// ══ USER LOCATION ══
 if (navigator.geolocation) {
     navigator.geolocation.watchPosition(pos => {
         userLat = pos.coords.latitude;
         userLng = pos.coords.longitude;
-
+        const uPos = new google.maps.LatLng(userLat, userLng);
         if (!userMarker) {
-            userMarker = L.marker([userLat, userLng], { icon: userIcon })
-                .addTo(map).bindPopup('You are here');
+            const userHtml = `<div style="width:20px;height:20px;border-radius:50%;background:#10B981;border:3px solid #fff;box-shadow:0 0 0 6px rgba(16,185,129,.2);"></div>`;
+            userMarker = new HtmlMarker({position: uPos, html: userHtml, anchor:{x:10,y:10}, map: map});
         } else {
-            userMarker.setLatLng([userLat, userLng]);
+            userMarker.setPosition(uPos);
         }
-    });
+    }, err=>console.log('GPS:',err.message), {enableHighAccuracy:true,maximumAge:0});
 }
 
-// Calculate distance
-function calcDist(lat1, lng1, lat2, lng2) {
-    const R    = 6371;
-    const dLat = (lat2 - lat1) * Math.PI / 180;
-    const dLng = (lng2 - lng1) * Math.PI / 180;
-    const a    = Math.sin(dLat/2)**2 + Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLng/2)**2;
-    return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
-}
-
-// Center on vendor
-function centerOnVendor() {
-    if (vendorMarker) map.setView(vendorMarker.getLatLng(), 16);
-}
-
-// Track vendor
-async function trackVendor() {
+// ══ LOAD INITIAL VENDOR POSITION ══
+async function loadInitialPosition() {
     try {
-        const res  = await fetch(`/api/vendor/${vendorId}/location`);
+        const res  = await fetch(`/api/vendor/${vendorId}/location?t=`+Date.now());
         const data = await res.json();
-
-        if (!data.lat) return;
-
-        // Update marker
-        if (vendorMarker) {
-            vendorMarker.setLatLng([data.lat, data.lng]);
-        } else {
-            vendorMarker = L.marker([data.lat, data.lng], { icon: vendorIcon })
-                .addTo(map).bindPopup('{{ $vendor->business_name }}');
-            map.setView([data.lat, data.lng], 15);
-        }
-
-        // Update ETA and distance
-        if (userLat && userLng) {
-            const dist = calcDist(userLat, userLng, data.lat, data.lng);
-            const eta  = Math.max(1, Math.round(dist / 0.5));
-
-            document.getElementById('eta-min').textContent  = '~' + eta;
-            document.getElementById('eta-dist').innerHTML   = dist.toFixed(1) + ' <span class="eta-dist-unit">km</span>';
-
-            // Update progress bar
-            const maxDist = 5;
-            const pct = Math.max(10, 100 - (dist/maxDist*100));
-            document.getElementById('eta-bar-fill').style.width = pct + '%';
-
-            // Draw route line
-            if (routeLine) map.removeLayer(routeLine);
-            routeLine = L.polyline(
-                [[data.lat, data.lng], [userLat, userLng]],
-                { color: '#2563EB', weight: 4, opacity: .7, dashArray: '10 8' }
-            ).addTo(map);
-
-            // Fit both in view
-            map.fitBounds([
-                [data.lat, data.lng],
-                [userLat, userLng]
-            ], { padding: [60, 60] });
-        }
-
-    } catch(e) {
-        console.log('Track error:', e);
-    }
+        if(data.lat) updatePosition(parseFloat(data.lat),parseFloat(data.lng));
+    } catch(e){}
 }
 
-// Load vendor rating
+// ══ LOAD RATING ══
 async function loadRating() {
     try {
         const res  = await fetch(`/api/vendor/${vendorId}/rating`);
         const data = await res.json();
         const el   = document.getElementById('vendor-rating');
-        if (el) {
-            el.textContent = data.rating > 0
-                ? `⭐ ${data.rating}/5 (${data.total} reviews)`
-                : 'No ratings yet';
-        }
-    } catch(e) {}
+        if(el) el.textContent = data.rating>0 ? `⭐ ${data.rating}/5 (${data.total} reviews)` : 'No ratings yet';
+    } catch(e){}
 }
 
-trackVendor();
+// ══ PUSHER ══
+@if(env('PUSHER_APP_KEY'))
+try {
+    const pusher  = new Pusher('{{ env("PUSHER_APP_KEY") }}', { cluster: '{{ env("PUSHER_APP_CLUSTER") }}' });
+    const channel = pusher.subscribe('vendor.'+vendorId);
+    channel.bind('location.updated', data=>updatePosition(parseFloat(data.lat),parseFloat(data.lng)));
+    channel.bind('pusher:subscription_succeeded', ()=>{ document.getElementById('live-status').textContent='🟢 Real-time connected'; });
+    pusher.connection.bind('disconnected', ()=>{ document.getElementById('live-status').textContent='🔴 Reconnecting...'; });
+} catch(e){}
+@endif
+
+// ══ POLLING every 1s ══
+setInterval(async()=>{
+    try {
+        const res  = await fetch(`/api/vendor/${vendorId}/location?t=`+Date.now());
+        const data = await res.json();
+        if(data.lat){
+            const lat=parseFloat(data.lat),lng=parseFloat(data.lng);
+            if(lat!==lastVendorLat||lng!==lastVendorLng) updatePosition(lat,lng);
+        }
+    } catch(e){}
+},1000);
+
+// ══ START ══
+loadVendorRoute();      // Load RED route first
+loadInitialPosition();  // Then load vendor position
 loadRating();
-setInterval(trackVendor, 5000);
 </script>
+    <div class="sidebar-backdrop" id="sidebar-backdrop" onclick="toggleSidebar(event)"></div>
+    <script>
+        function toggleSidebar(e) {
+            if (e) e.stopPropagation();
+            const sidebar = document.querySelector('.sidebar');
+            const backdrop = document.getElementById('sidebar-backdrop');
+            if (sidebar && backdrop) {
+                sidebar.classList.toggle('open');
+                backdrop.classList.toggle('show');
+            }
+        }
+        // Auto-close sidebar on window resize if open
+        window.addEventListener('resize', () => {
+            if (window.innerWidth > 768) {
+                const sidebar = document.querySelector('.sidebar');
+                const backdrop = document.getElementById('sidebar-backdrop');
+                if (sidebar && sidebar.classList.contains('open')) {
+                    sidebar.classList.remove('open');
+                    backdrop.classList.remove('show');
+                }
+            }
+        });
+    </script>
 </body>
 </html>

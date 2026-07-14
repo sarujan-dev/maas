@@ -1,0 +1,248 @@
+/* MaaS Responsive Mobile Stylesheet overrides */
+
+/* Hide mobile elements by default on desktop */
+.mobile-hamburger {
+    display: none !important;
+}
+.sidebar-backdrop {
+    display: none;
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0, 0, 0, 0.4);
+    backdrop-filter: blur(2px);
+    z-index: 9998;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+}
+.sidebar-backdrop.show {
+    display: block;
+    opacity: 1;
+}
+
+@media (max-width: 768px) {
+    /* ── Global Layout / Shell ── */
+    html, body {
+        overflow: auto !important;
+        height: auto !important;
+        min-height: 100vh !important;
+    }
+    .shell {
+        flex-direction: column !important;
+        height: auto !important;
+        min-height: 100vh !important;
+    }
+    .main {
+        flex: none !important;
+        width: 100% !important;
+        height: auto !important;
+        min-height: calc(100vh - 60px) !important;
+        overflow: visible !important;
+    }
+    .page {
+        padding: 16px !important;
+        overflow: visible !important;
+        height: auto !important;
+    }
+
+    /* ── Sidebar (Slide-out Drawer) ── */
+    .sidebar {
+        position: fixed !important;
+        top: 0 !important;
+        bottom: 0 !important;
+        left: 0 !important;
+        width: 280px !important;
+        max-width: 80% !important;
+        height: 100vh !important;
+        z-index: 9999 !important;
+        transform: translateX(-100%) !important;
+        transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1) !important;
+        box-shadow: 4px 0 25px rgba(0,0,0,0.15) !important;
+        border-right: none !important;
+    }
+    .sidebar.open {
+        transform: translateX(0) !important;
+    }
+
+    /* ── Topbar / Navigation Header ── */
+    .topbar {
+        height: auto !important;
+        min-height: 64px !important;
+        padding: 12px 16px !important;
+        flex-wrap: wrap !important;
+        gap: 12px !important;
+    }
+    .topbar-greet {
+        order: 1 !important;
+    }
+    .topbar-greet .g-name {
+        font-size: 16px !important;
+    }
+    .topbar-greet .g-sub {
+        font-size: 11px !important;
+    }
+    .topbar-right {
+        order: 2 !important;
+        gap: 12px !important;
+    }
+    .search-box {
+        order: 3 !important;
+        width: 100% !important;
+        margin: 4px 0 !important;
+    }
+    .mobile-hamburger {
+        display: flex !important;
+        align-items: center;
+        justify-content: center;
+        width: 40px;
+        height: 40px;
+        border-radius: 12px;
+        background: rgba(255, 255, 255, 0.15);
+        color: #fff;
+        font-size: 24px;
+        cursor: pointer;
+        border: 1px solid rgba(255, 255, 255, 0.25);
+        order: 0 !important;
+        margin-right: 8px;
+        transition: all 0.2s;
+    }
+    .mobile-hamburger:hover {
+        background: rgba(255, 255, 255, 0.25);
+    }
+    
+    /* For Admin/White topbar topbars */
+    .topbar:not([style*="linear-gradient"]) .mobile-hamburger {
+        color: var(--text-main);
+        background: var(--bg);
+        border-color: var(--border);
+    }
+
+    /* ── Responsive Grid Columns ── */
+    .main-grid {
+        grid-template-columns: 1fr !important;
+        gap: 20px !important;
+    }
+    .stats-grid, .kpi-grid, .bottom-grid {
+        grid-template-columns: 1fr !important;
+        gap: 16px !important;
+    }
+    .categories-grid {
+        grid-template-columns: repeat(3, 1fr) !important;
+        gap: 12px !important;
+    }
+    .top-rated-grid {
+        grid-template-columns: 1fr !important;
+        gap: 12px !important;
+    }
+    .qa-grid {
+        grid-template-columns: 1fr !important;
+        gap: 12px !important;
+    }
+
+    /* ── Telemetry & Maps ── */
+    .map-container, #map, #vendor-map, #admin-map, #track-map {
+        height: 280px !important;
+    }
+    .map-wrap {
+        width: 100% !important;
+        height: 320px !important;
+        flex: none !important;
+    }
+    .panel {
+        width: 100% !important;
+        height: auto !important;
+        flex: none !important;
+        border-left: none !important;
+        border-top: 1px solid var(--border) !important;
+        overflow-y: visible !important;
+    }
+    .map-location-card {
+        top: 10px !important;
+        left: 10px !important;
+        padding: 8px 12px !important;
+        font-size: 12px !important;
+    }
+
+    /* ── Mobile Page Headers ── */
+    .mobile-profile-header {
+        display: flex !important;
+        align-items: center;
+        gap: 12px;
+        padding: 12px 16px;
+        background: var(--surface);
+        border-bottom: 1px solid var(--border);
+        position: sticky;
+        top: 0;
+        z-index: 100;
+    }
+    .mobile-profile-header .mobile-hamburger {
+        color: var(--text-main);
+        background: var(--bg);
+        border-color: var(--border);
+        margin-right: 0;
+    }
+
+    /* ── Database Tables (Responsive Scroll) ── */
+    table {
+        min-width: 600px !important;
+    }
+    .table-responsive {
+        width: 100% !important;
+        overflow-x: auto !important;
+        -webkit-overflow-scrolling: touch !important;
+        border-radius: 12px !important;
+        border: 1px solid var(--border) !important;
+        margin-bottom: 16px !important;
+    }
+
+    /* ── Forms / Flex items ── */
+    .profile-card, .form-row {
+        flex-direction: column !important;
+        gap: 16px !important;
+    }
+    .form-row > [class*="col-"] {
+        width: 100% !important;
+        flex: none !important;
+    }
+
+    /* ── Customer / Vendor Cart & Checkout ── */
+    .cart-grid {
+        grid-template-columns: 1fr !important;
+        gap: 20px !important;
+    }
+
+    /* ── Interactive Chat Interface ── */
+    .chat-layout {
+        flex-direction: column !important;
+        height: calc(100vh - 120px) !important;
+    }
+    .chat-sidebar {
+        width: 100% !important;
+        height: 180px !important;
+        border-right: none !important;
+        border-bottom: 1px solid var(--border) !important;
+    }
+    .chat-main {
+        height: calc(100% - 180px) !important;
+    }
+    
+    /* ── Chatbot Specific Layout ── */
+    .bot-shell {
+        flex-direction: column !important;
+        height: calc(100vh - 130px) !important;
+    }
+    .bot-history {
+        width: 100% !important;
+        height: 140px !important;
+        border-right: none !important;
+        border-bottom: 1px solid var(--border) !important;
+    }
+    .bot-chat-area {
+        height: calc(100% - 140px) !important;
+    }
+
+    /* ── Product Lists ── */
+    .products-grid {
+        grid-template-columns: 1fr !important;
+        gap: 16px !important;
+    }
+}

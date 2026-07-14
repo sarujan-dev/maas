@@ -6,15 +6,23 @@ use Illuminate\Database\Eloquent\Model;
 
 class Product extends Model
 {
-    protected $fillable = [
-        'vendor_id',
-        'name',
-        'description',
-        'price',
-        'unit',
-        'image',
-        'is_available',
-    ];
+  protected $fillable = [
+    'vendor_id',
+    'name',
+    'price',
+    'unit',
+    'stock_quantity',
+    'note',
+    'is_available',
+    'description',
+    'product_image', 
+];
+
+protected $casts = [
+    'is_available'   => 'boolean',
+    'stock_quantity' => 'integer',
+    'price'          => 'decimal:2',
+];
 
     public function vendor()
     {

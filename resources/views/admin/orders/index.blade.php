@@ -1,105 +1,232 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-    <title>Orders - MaaS Admin</title>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>Order Management — MaaS Admin</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <style>
-        * { box-sizing: border-box; margin: 0; padding: 0; }
-        body { font-family: 'Inter', sans-serif; background: #F9FAFB; padding: 24px; }
-        .header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
-        .header h1 { font-size: 22px; font-weight: 800; }
-        .back { color: #2563EB; font-weight: 600; font-size: 13px; text-decoration: none; }
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        :root {
+            --primary: #10B981; --primary-hover: #059669;
+            --bg: #F8FAFC; --surface: #FFFFFF;
+            --text-main: #0F172A; --text-muted: #64748B;
+            --border: #E2E8F0; --success: #10B981; --success-bg: #ECFDF5;
+            --warning: #F59E0B; --warning-bg: #FFFBEB;
+            --danger: #EF4444; --info: #3B82F6; --info-bg: #EFF6FF;
+            --purple: #8B5CF6; --purple-bg: #F5F3FF;
+        }
+        html, body { height: 100%; font-family: 'Plus Jakarta Sans', sans-serif; color: var(--text-main); background: var(--bg); overflow: hidden; }
+        .shell { display: flex; height: 100vh; }
 
-        .stats { display: grid; grid-template-columns: repeat(5,1fr); gap: 14px; margin-bottom: 24px; }
-        .stat { background: #fff; border-radius: 14px; padding: 16px; border: 1px solid #E5E7EB; text-align: center; }
-        .stat .num { font-size: 24px; font-weight: 800; }
-        .stat .lbl { font-size: 12px; color: #6B7280; margin-top: 4px; }
+        /* Sidebar */
+        .sidebar { width: 260px; flex-shrink: 0; background: var(--surface); border-right: 1px solid var(--border); display: flex; flex-direction: column; overflow: hidden; }
+        .s-logo { display: flex; align-items: center; gap: 12px; padding: 24px 28px; flex-shrink: 0; }
+        .s-logo-icon { width: 40px; height: 40px; border-radius: 12px; background: var(--primary); display: grid; place-items: center; font-size: 20px; flex-shrink: 0; color: #fff; box-shadow: 0 4px 12px rgba(16,185,129,0.3); }
+        .s-logo-name { font-weight: 800; font-size: 20px; letter-spacing: -0.5px; }
+        .s-logo-sub { font-size: 12px; color: var(--text-muted); font-weight: 500; margin-top: 2px; }
+        .s-nav { padding: 12px 16px; flex: 1; display: flex; flex-direction: column; gap: 4px; overflow-y: auto; min-height: 0; }
+        .nav-item { display: flex; align-items: center; gap: 14px; padding: 12px 16px; border-radius: 12px; color: var(--text-muted); font-size: 14px; font-weight: 600; text-decoration: none; transition: all .2s; }
+        .nav-item:hover { background: var(--bg); color: var(--text-main); }
+        .nav-item.active { background: var(--primary); color: #fff; box-shadow: 0 4px 12px rgba(16,185,129,0.2); }
+        .nav-icon { font-size: 18px; width: 24px; text-align: center; }
+        .nav-badge { margin-left: auto; background: rgba(255,255,255,0.2); color: #fff; border-radius: 999px; font-size: 11px; font-weight: 700; padding: 2px 8px; }
+        .nav-item:not(.active) .nav-badge { background: rgba(16,185,129,0.1); color: var(--primary); }
+        .s-user { display: flex; align-items: center; gap: 12px; padding: 16px 24px; border-top: 1px solid var(--border); flex-shrink: 0; }
+        .u-avatar { width: 40px; height: 40px; border-radius: 50%; background: var(--primary); color: #fff; display: grid; place-items: center; font-weight: 700; font-size: 16px; }
+        .u-name { font-weight: 600; font-size: 14px; }
+        .u-role { font-size: 12px; color: var(--text-muted); }
 
-        .card { background: #fff; border-radius: 16px; border: 1px solid #E5E7EB; overflow: hidden; }
+        /* Main layout styling */
+        .main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+        .topbar { height: 76px; flex-shrink: 0; background: var(--surface); border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; padding: 0 32px; }
+        .topbar-greet .g-name { font-size: 18px; font-weight: 800; }
+        .topbar-greet .g-sub { font-size: 13px; color: var(--text-muted); font-weight: 500; }
+        .topbar-right { display: flex; align-items: center; gap: 20px; }
+
+        .page { flex: 1; overflow-y: auto; padding: 28px 32px; }
+
+        /* Stats grid */
+        .stats-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 16px; margin-bottom: 28px; }
+        .stat-card { background: var(--surface); border-radius: 20px; padding: 20px; border: 1px solid var(--border); display: flex; flex-direction: column; justify-content: center; box-shadow: 0 4px 15px rgba(0,0,0,0.02); }
+        .sc-val { font-size: 24px; font-weight: 800; letter-spacing: -0.5px; margin-bottom: 4px; }
+        .sc-lbl { font-size: 11px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.3px; }
+
+        /* Table */
+        .card { background: var(--surface); border-radius: 20px; border: 1px solid var(--border); box-shadow: 0 4px 15px rgba(0,0,0,0.02); overflow: hidden; }
         table { width: 100%; border-collapse: collapse; }
-        thead th { padding: 12px 16px; text-align: left; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .5px; color: #9CA3AF; border-bottom: 1px solid #E5E7EB; }
-        tbody td { padding: 13px 16px; border-bottom: 1px solid #F3F4F6; font-size: 13.5px; }
+        thead th { padding: 16px 20px; text-align: left; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; color: var(--text-muted); border-bottom: 1px solid var(--border); background: #FAFBFB; }
+        tbody td { padding: 16px 20px; border-bottom: 1px solid var(--border); font-size: 13.5px; color: var(--text-main); }
         tbody tr:last-child td { border-bottom: none; }
-        tbody tr:hover td { background: #F9FAFB; }
+        tbody tr:hover td { background: var(--bg); }
 
-        .badge { display: inline-flex; padding: 4px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 600; }
-        .badge.pending    { background: #FFFBEB; color: #D97706; }
-        .badge.accepted   { background: #EFF6FF; color: #2563EB; }
-        .badge.on_the_way { background: #F5F3FF; color: #7C3AED; }
-        .badge.delivered  { background: #F0FDF4; color: #15803D; }
-        .badge.cancelled  { background: #FEF2F2; color: #DC2626; }
+        /* Badge */
+        .badge { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.3px; }
+        .badge::before { content:''; width:6px; height:6px; border-radius:50%; background:currentColor; }
+        .badge.pending    { background: var(--warning-bg); color: var(--warning); }
+        .badge.accepted   { background: var(--info-bg); color: var(--info); }
+        .badge.on_the_way { background: var(--purple-bg); color: var(--purple); }
+        .badge.delivered  { background: var(--success-bg); color: var(--success); }
+        .badge.cancelled  { background: #FEF2F2; color: var(--danger); }
     </style>
+    <link rel="stylesheet" href="/css/responsive-mobile.css">
 </head>
 <body>
+<div class="shell">
 
-<div class="header">
-    <h1>📦 Order Management</h1>
-    <a href="{{ route('admin.dashboard') }}" class="back">← Dashboard</a>
+    @php
+        $pendingVendors = \App\Models\Vendor::where('status','pending')->count();
+    @endphp
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+        <div class="s-logo">
+            <div class="s-logo-icon">🚐</div>
+            <div>
+                <div class="s-logo-name">MaaS</div>
+                <div class="s-logo-sub">Admin Panel</div>
+            </div>
+        </div>
+        <nav class="s-nav">
+            <a href="{{ route('admin.dashboard') }}" class="nav-item {{ request()->is('admin') ? 'active' : '' }}">
+                <span class="nav-icon">🏠</span> Dashboard
+            </a>
+            <a href="{{ route('admin.tracking') }}" class="nav-item {{ request()->is('admin/tracking*') ? 'active' : '' }}">
+                <span class="nav-icon">🗺️</span> Live Tracking
+            </a>
+            <a href="{{ route('admin.vendors') }}" class="nav-item {{ request()->is('admin/vendors*') ? 'active' : '' }}">
+                <span class="nav-icon">🚐</span> Vendors
+                @if($pendingVendors > 0)
+                <span class="nav-badge">{{ $pendingVendors }}</span>
+                @endif
+            </a>
+            <a href="{{ route('admin.users') }}" class="nav-item {{ request()->is('admin/users*') ? 'active' : '' }}">
+                <span class="nav-icon">👥</span> Users
+            </a>
+            <a href="{{ route('admin.orders') }}" class="nav-item {{ request()->is('admin/orders*') ? 'active' : '' }}">
+                <span class="nav-icon">📦</span> Orders
+            </a>
+        </nav>
+
+        <div class="s-user">
+            <div class="u-avatar">{{ strtoupper(substr(auth()->user()->name, 0, 1)) }}</div>
+            <div style="flex:1; min-width:0; margin-left:12px;">
+                <div class="u-name" style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">{{ auth()->user()->name }}</div>
+                <div class="u-role">Administrator</div>
+            </div>
+            <form method="POST" action="{{ route('logout') }}" style="margin-left:auto;">
+                @csrf
+                <button style="background:none;border:none;color:var(--text-muted);font-size:18px;cursor:pointer;" title="Logout">🚪</button>
+            </form>
+        </div>
+    </aside>
+
+    <!-- MAIN -->
+    <div class="main">
+        <header class="topbar">
+        <button class="mobile-hamburger" onclick="toggleSidebar(event)">☰</button>
+
+            <div class="topbar-greet">
+                <div class="g-name">📦 Order Management</div>
+                <div class="g-sub">Track and filter overall client order states</div>
+            </div>
+            <div class="topbar-right">
+                <div style="font-size:13px;color:var(--text-muted);font-weight:600;">
+                    {{ now()->format('D, d M Y') }}
+                </div>
+            </div>
+        </header>
+
+        <div class="page">
+            <!-- Stats -->
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="sc-val" style="color:var(--info);">{{ $totalOrders }}</div>
+                    <div class="sc-lbl">Total Orders</div>
+                </div>
+                <div class="stat-card">
+                    <div class="sc-val" style="color:var(--warning);">{{ $pendingOrders }}</div>
+                    <div class="sc-lbl">Pending</div>
+                </div>
+                <div class="stat-card">
+                    <div class="sc-val" style="color:var(--success);">{{ $deliveredOrders }}</div>
+                    <div class="sc-lbl">Delivered</div>
+                </div>
+                <div class="stat-card">
+                    <div class="sc-val" style="color:var(--danger);">{{ $cancelledOrders }}</div>
+                    <div class="sc-lbl">Cancelled</div>
+                </div>
+                <div class="stat-card">
+                    <div class="sc-val" style="color:var(--purple);">Rs {{ number_format($totalRevenue) }}</div>
+                    <div class="sc-lbl">Revenue</div>
+                </div>
+            </div>
+
+            <!-- Orders Table -->
+            <div class="card">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Order ID</th>
+                            <th>Customer</th>
+                            <th>Vendor</th>
+                            <th>Items</th>
+                            <th>Amount</th>
+                            <th>Status</th>
+                            <th>Date</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @forelse($orders as $order)
+                        <tr>
+                            <td><strong style="color:var(--info);">#{{ $order->order_number }}</strong></td>
+                            <td>{{ $order->user->name }}</td>
+                            <td>{{ $order->vendor->business_name }}</td>
+                            <td style="color:var(--text-muted);">{{ $order->items->count() }} items</td>
+                            <td><strong>Rs {{ number_format($order->total_amount) }}</strong></td>
+                            <td>
+                                <span class="badge {{ $order->status }}">
+                                    {{ ucwords(str_replace('_',' ',$order->status)) }}
+                                </span>
+                            </td>
+                            <td style="color:var(--text-muted);font-size:12px;">{{ $order->created_at->format('M d, Y h:i A') }}</td>
+                        </tr>
+                        @empty
+                        <tr>
+                            <td colspan="7" style="text-align:center;padding:32px;color:var(--text-muted);font-weight:600;">No orders found.</td>
+                        </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+
+            <div style="margin-top:20px;">{{ $orders->links() }}</div>
+        </div>
+    </div>
 </div>
-
-<!-- Stats -->
-<div class="stats">
-    <div class="stat">
-        <div class="num" style="color:#2563EB;">{{ $totalOrders }}</div>
-        <div class="lbl">Total Orders</div>
-    </div>
-    <div class="stat">
-        <div class="num" style="color:#D97706;">{{ $pendingOrders }}</div>
-        <div class="lbl">Pending</div>
-    </div>
-    <div class="stat">
-        <div class="num" style="color:#22C55E;">{{ $deliveredOrders }}</div>
-        <div class="lbl">Delivered</div>
-    </div>
-    <div class="stat">
-        <div class="num" style="color:#DC2626;">{{ $cancelledOrders }}</div>
-        <div class="lbl">Cancelled</div>
-    </div>
-    <div class="stat">
-        <div class="num" style="color:#8B5CF6;">Rs {{ number_format($totalRevenue) }}</div>
-        <div class="lbl">Revenue</div>
-    </div>
-</div>
-
-<!-- Orders Table -->
-<div class="card">
-    <table>
-        <thead>
-            <tr>
-                <th>Order ID</th>
-                <th>Customer</th>
-                <th>Vendor</th>
-                <th>Items</th>
-                <th>Amount</th>
-                <th>Status</th>
-                <th>Date</th>
-            </tr>
-        </thead>
-        <tbody>
-            @forelse($orders as $order)
-            <tr>
-                <td><strong style="color:#2563EB;">#{{ $order->order_number }}</strong></td>
-                <td>{{ $order->user->name }}</td>
-                <td>{{ $order->vendor->business_name }}</td>
-                <td style="color:#6B7280;">{{ $order->items->count() }} items</td>
-                <td><strong>Rs {{ number_format($order->total_amount) }}</strong></td>
-                <td>
-                    <span class="badge {{ $order->status }}">
-                        {{ ucwords(str_replace('_',' ',$order->status)) }}
-                    </span>
-                </td>
-                <td style="color:#9CA3AF;font-size:12px;">{{ $order->created_at->format('M d, Y h:i A') }}</td>
-            </tr>
-            @empty
-            <tr>
-                <td colspan="7" style="text-align:center;padding:32px;color:#9CA3AF;">No orders found.</td>
-            </tr>
-            @endforelse
-        </tbody>
-    </table>
-</div>
-
-<div style="margin-top:16px;">{{ $orders->links() }}</div>
-
+    <div class="sidebar-backdrop" id="sidebar-backdrop" onclick="toggleSidebar(event)"></div>
+    <script>
+        function toggleSidebar(e) {
+            if (e) e.stopPropagation();
+            const sidebar = document.querySelector('.sidebar');
+            const backdrop = document.getElementById('sidebar-backdrop');
+            if (sidebar && backdrop) {
+                sidebar.classList.toggle('open');
+                backdrop.classList.toggle('show');
+            }
+        }
+        // Auto-close sidebar on window resize if open
+        window.addEventListener('resize', () => {
+            if (window.innerWidth > 768) {
+                const sidebar = document.querySelector('.sidebar');
+                const backdrop = document.getElementById('sidebar-backdrop');
+                if (sidebar && sidebar.classList.contains('open')) {
+                    sidebar.classList.remove('open');
+                    backdrop.classList.remove('show');
+                }
+            }
+        });
+    </script>
 </body>
 </html>

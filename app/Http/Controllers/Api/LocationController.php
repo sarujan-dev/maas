@@ -108,8 +108,8 @@ class LocationController extends Controller
         }
 
         return response()->json([
-            'lat'        => $location->lat,
-            'lng'        => $location->lng,
+            'lat'        => (float) $location->lat,
+            'lng'        => (float) $location->lng,
             'updated_at' => $location->updated_at,
         ]);
     }
@@ -129,8 +129,8 @@ class LocationController extends Controller
                 'category_slug' => $v->category->slug,
                 'emoji'         => $v->category->emoji,
                 'color'         => $v->category->color,
-                'lat'           => $v->location->lat,
-                'lng'           => $v->location->lng,
+                'lat'           => (float) $v->location->lat,
+                'lng'           => (float) $v->location->lng,
             ]);
 
         return response()->json($vendors);

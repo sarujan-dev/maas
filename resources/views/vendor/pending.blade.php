@@ -15,7 +15,7 @@
         .status-box.rejected { background: #FEF2F2; border: 1px solid #FECACA; color: #DC2626; }
         .status-box .s-title { font-weight: 700; font-size: 14px; margin-bottom: 4px; }
         .status-box .s-desc  { font-size: 13px; }
-        .btn { display: inline-block; background: #2563EB; color: #fff; padding: 12px 28px; border-radius: 10px; font-weight: 700; font-size: 14px; text-decoration: none; }
+        .btn { display: inline-block; background: #10B981; color: #fff; padding: 12px 28px; border-radius: 10px; font-weight: 700; font-size: 14px; text-decoration: none; }
         form { display: inline; }
         .btn-logout { background: none; border: none; color: #9CA3AF; font-size: 13px; cursor: pointer; margin-top: 16px; display: block; width: 100%; font-family: 'Inter', sans-serif; }
     </style>

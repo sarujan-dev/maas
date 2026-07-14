@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Vendor;
 use App\Http\Controllers\Controller;
 use App\Mail\OrderAcceptedOtpMail;
 use App\Models\Order;
+use App\Models\Product;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
 
@@ -23,16 +24,14 @@ class OrderController extends Controller
         $acceptedCount  = $orders->where('status', 'accepted')->count();
         $deliveredCount = $orders->where('status', 'delivered')->count();
 
-        return view('vendor.orders', compact(
-            'orders', 'pendingCount', 'acceptedCount', 'deliveredCount'
-        ));
+        return view('vendor.orders', compact('orders', 'pendingCount', 'acceptedCount', 'deliveredCount'));
     }
 
-    // Vendor accepts order -> generate OTP immediately and email it to customer
+    // Accept order → reduce stock automatically
     public function accept($id)
     {
         $vendor = auth()->user()->vendor;
-        $order  = Order::with('user')
+        $order  = Order::with(['user', 'items.product'])
             ->where('vendor_id', $vendor->id)
             ->findOrFail($id);
 
@@ -41,13 +40,25 @@ class OrderController extends Controller
         $order->update([
             'status'                  => 'accepted',
             'delivery_otp'            => $otp,
-            'delivery_otp_expires_at' => now()->addHours(6), // generous window since delivery can take a while
+            'delivery_otp_expires_at' => now()->addHours(6),
             'delivery_otp_sent_at'    => now(),
         ]);
 
+        // ── Auto reduce stock for each item ──
+        foreach ($order->items as $item) {
+            $product = Product::find($item->product_id);
+            if ($product && $product->stock_quantity !== null) {
+                $newQty = max(0, $product->stock_quantity - $item->quantity);
+                $product->update([
+                    'stock_quantity' => $newQty,
+                    'is_available'   => $newQty > 0, // hide if out of stock
+                ]);
+            }
+        }
+
         Mail::to($order->user->email)->send(new OrderAcceptedOtpMail($order));
 
-        return back()->with('success', 'Order #' . $order->order_number . ' accepted! Delivery code sent to customer.');
+        return back()->with('success', 'Order #' . $order->order_number . ' accepted! Stock updated. Delivery code sent to customer.');
     }
 
     public function onTheWay($id)
@@ -59,12 +70,9 @@ class OrderController extends Controller
         return back()->with('success', 'Order marked as On the Way!');
     }
 
-    // Vendor enters the OTP customer gives them in person to confirm delivery
     public function verifyDeliveryOtp(Request $request, $id)
     {
-        $request->validate([
-            'otp' => 'required|digits:6',
-        ]);
+        $request->validate(['otp' => 'required|digits:6']);
 
         $vendor = auth()->user()->vendor;
         $order  = Order::where('vendor_id', $vendor->id)
@@ -74,11 +82,9 @@ class OrderController extends Controller
         if (!$order->delivery_otp) {
             return back()->withErrors(['otp' => 'No delivery code found for this order.']);
         }
-
         if ($order->isOtpExpired()) {
             return back()->withErrors(['otp' => 'This delivery code has expired. Contact the customer.']);
         }
-
         if ($request->otp !== $order->delivery_otp) {
             return back()->withErrors(['otp' => 'Incorrect code. Please check with the customer and try again.']);
         }

@@ -28,6 +28,10 @@ class MarketplaceController extends Controller
             ->where('status', 'approved')
             ->findOrFail($id);
 
+        if (optional($vendor->category)->slug === 'garbage') {
+            return redirect()->route('user.track.vendor', $id);
+        }
+
         $products = $vendor->products()
             ->where('is_available', true)
             ->get();

@@ -22,13 +22,19 @@ class OrderController extends Controller
                 ->with('error', 'Your cart is empty.');
         }
 
-        $request->validate([
-            'delivery_address' => 'required|string|max:500',
-        ]);
+$request->validate([
+    'delivery_address' => 'required|string|max:500',
+    'contact_number'   => 'required|string|max:10',
+]);
 
         // Get vendor from cart
         $firstItem = reset($cart);
-        $vendor    = Vendor::findOrFail($firstItem['vendor_id']);
+        $vendor    = Vendor::with('category')->findOrFail($firstItem['vendor_id']);
+
+        if (optional($vendor->category)->slug === 'garbage') {
+            return redirect()->route('user.home')
+                ->with('error', 'Orders cannot be placed for garbage collection vendors.');
+        }
 
         // Calculate total
         $total = array_sum(
@@ -36,15 +42,18 @@ class OrderController extends Controller
         );
 
         // Create order
-        $order = Order::create([
-            'order_number'     => 'MV-' . strtoupper(Str::random(6)),
-            'user_id'          => auth()->id(),
-            'vendor_id'        => $vendor->id,
-            'total_amount'     => $total,
-            'status'           => 'pending',
-            'delivery_address' => $request->delivery_address,
-            'notes'            => $request->notes,
-        ]);
+$order = Order::create([
+    'order_number'     => 'MV-' . strtoupper(Str::random(6)),
+    'user_id'          => auth()->id(),
+    'vendor_id'        => $vendor->id,
+    'total_amount'     => $total,
+    'status'           => 'pending',
+    'delivery_address' => $request->delivery_address,
+    'delivery_lat'     => $request->delivery_lat,
+    'delivery_lng'     => $request->delivery_lng,
+    'contact_number'   => $request->contact_number,  // ← add this
+    'notes'            => $request->notes,
+]);
 
         // Create order items
         foreach ($cart as $item) {

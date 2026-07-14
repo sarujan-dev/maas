@@ -13,13 +13,14 @@ class Order extends Model
     'total_amount',
     'status',
     'delivery_address',
+    'notes',
     'delivery_lat',
     'delivery_lng',
-    'notes',
     'delivery_otp',
     'delivery_otp_expires_at',
     'delivery_otp_sent_at',
     'nearby_notified',
+    'contact_number',
 ];
 
 protected $casts = [

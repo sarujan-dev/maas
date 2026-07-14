@@ -10,6 +10,12 @@ class Location extends Model
         'vendor_id',
         'lat',
         'lng',
+        'updated_at',
+    ];
+
+    protected $casts = [
+        'lat' => 'float',
+        'lng' => 'float',
     ];
 
     public $timestamps = false;

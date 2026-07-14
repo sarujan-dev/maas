@@ -15,6 +15,7 @@ return Application::configure(basePath: dirname(__DIR__))
     $middleware->alias([
         'role'             => \App\Http\Middleware\RoleMiddleware::class,
         'vendor.approved'  => \App\Http\Middleware\VendorApproved::class,
+        'block.garbage'    => \App\Http\Middleware\BlockGarbageVendor::class,
     ]);
 })
     ->withExceptions(function (Exceptions $exceptions): void {
